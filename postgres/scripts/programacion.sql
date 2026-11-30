@@ -11,7 +11,7 @@ CREATE OR REPLACE PROCEDURE registrar_devolucion(
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_id_ejemplar       integer;
+    v_id_ejemplar       varchar;
     v_fecha_prestamo    date;
     v_fecha_vencimiento date;
     v_dias_mora         integer;
