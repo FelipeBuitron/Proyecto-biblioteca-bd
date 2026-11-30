@@ -54,3 +54,113 @@ BEGIN
     END IF;
 END;
 $$;
+-- ===== Trigger (Juan David) =====
+-- Hito 4: validacion y registro de prestamos.
+-- Un prestamo esta abierto si no tiene una devolucion asociada.
+
+CREATE OR REPLACE FUNCTION validar_prestamo()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path TO biblioteca
+AS $$
+DECLARE
+    cantidad_prestamos INTEGER;
+    estado_ejemplar VARCHAR;
+BEGIN
+    -- Validar el rol del lector y bloquear su fila para evitar
+    -- prestamos simultaneos que superen el limite permitido.
+    PERFORM 1
+    FROM usuario
+    WHERE id_usuario = NEW.id_lector
+      AND rol = 'lector'
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El usuario no es un lector valido';
+    END IF;
+
+    -- Validar el rol del bibliotecario que registra el prestamo.
+    PERFORM 1
+    FROM usuario
+    WHERE id_usuario = NEW.id_bibliotecario
+      AND rol = 'bibliotecario';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El usuario no es un bibliotecario valido';
+    END IF;
+
+    -- Rechazar lectores con prestamos vencidos y sin devolucion.
+    IF EXISTS (
+        SELECT 1
+        FROM prestamo p
+        WHERE p.id_lector = NEW.id_lector
+          AND p.fecha_vencimiento < CURRENT_DATE
+          AND NOT EXISTS (
+              SELECT 1
+              FROM devolucion d
+              WHERE d.id_prestamo = p.id_prestamo
+          )
+    ) THEN
+        RAISE EXCEPTION 'El lector tiene prestamos vencidos pendientes';
+    END IF;
+
+    -- Contar todos los prestamos abiertos, sin usar prestamo.estado.
+    SELECT COUNT(*)
+    INTO cantidad_prestamos
+    FROM prestamo p
+    WHERE p.id_lector = NEW.id_lector
+      AND NOT EXISTS (
+          SELECT 1
+          FROM devolucion d
+          WHERE d.id_prestamo = p.id_prestamo
+      );
+
+    IF cantidad_prestamos >= 3 THEN
+        RAISE EXCEPTION 'El lector ya tiene tres prestamos pendientes';
+    END IF;
+
+    -- Bloquear el ejemplar para evitar prestamos simultaneos.
+    SELECT estado
+    INTO estado_ejemplar
+    FROM ejemplar
+    WHERE id_ejemplar = NEW.id_ejemplar
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El ejemplar no existe';
+    END IF;
+
+    IF estado_ejemplar <> 'disponible' THEN
+        RAISE EXCEPTION 'El ejemplar no esta disponible';
+    END IF;
+
+    -- Comprobar que no haya otro prestamo abierto del mismo ejemplar,
+    -- incluso si su estado almacenado estuviera desactualizado.
+    IF EXISTS (
+        SELECT 1
+        FROM prestamo p
+        WHERE p.id_ejemplar = NEW.id_ejemplar
+          AND NOT EXISTS (
+              SELECT 1
+              FROM devolucion d
+              WHERE d.id_prestamo = p.id_prestamo
+          )
+    ) THEN
+        RAISE EXCEPTION 'El ejemplar ya tiene un prestamo abierto';
+    END IF;
+
+    -- Mantener consistente el estado almacenado del ejemplar.
+    UPDATE ejemplar
+    SET estado = 'prestado'
+    WHERE id_ejemplar = NEW.id_ejemplar;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_validar_prestamo ON prestamo;
+
+CREATE TRIGGER trg_validar_prestamo
+BEFORE INSERT ON prestamo
+FOR EACH ROW
+EXECUTE FUNCTION validar_prestamo();
