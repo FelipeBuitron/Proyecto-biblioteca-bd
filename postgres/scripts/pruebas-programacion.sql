@@ -1,9 +1,9 @@
 -- pruebas-programacion.sql (Hito 4)
 -- Prueba el procedimiento registrar_devolucion y el trigger de prestamos.
 -- Todo corre dentro de una transaccion que termina en ROLLBACK: no deja datos.
--- Datos usados (carga del Hito 2): bibliotecario 21, lector moroso 14,
--- lectores sin prestamos abiertos 15 a 20, prestamo 16 sin devolver,
--- prestamo 1 ya devuelto.
+-- Datos usados (datos-prueba.sql): bibliotecario 21, lector moroso 14
+-- (su prestamo con el ejemplar 9780000000005-1 siempre esta vencido),
+-- lectores sin prestamos abiertos 15 a 20.
 -- SUPUESTO a confirmar con Miguel: CALL registrar_devolucion(id_prestamo, id_bibliotecario)
 
 SET search_path TO biblioteca;
@@ -55,13 +55,15 @@ EXCEPTION WHEN OTHERS THEN
   RAISE NOTICE 'FALLA 3: error inesperado: %', SQLERRM;
 END $$;
 
-\echo ===== PRUEBA 4: devolucion valida del prestamo 16 (vencido, sin devolver) =====
+\echo ===== PRUEBA 4: devolucion en mora (prestamo del lector 14, siempre vencido) =====
 DO $$
-DECLARE n integer; est varchar;
+DECLARE v_id integer; n integer; est varchar;
 BEGIN
-  CALL registrar_devolucion(16, 21);
-  SELECT count(*) INTO n FROM devolucion WHERE id_prestamo = 16;
-  SELECT estado INTO est FROM ejemplar WHERE id_ejemplar = '9780000000014-5';
+  SELECT id_prestamo INTO v_id FROM prestamo
+  WHERE id_lector = 14 AND id_ejemplar = '9780000000005-1';
+  CALL registrar_devolucion(v_id, 21);
+  SELECT count(*) INTO n FROM devolucion WHERE id_prestamo = v_id;
+  SELECT estado INTO est FROM ejemplar WHERE id_ejemplar = '9780000000005-1';
   IF n = 1 AND est = 'disponible' THEN
     RAISE NOTICE 'PASA 4: devolucion registrada y ejemplar disponible';
   ELSE
@@ -83,9 +85,11 @@ END $$;
 
 \echo ===== PRUEBA 6: devolver un prestamo que ya fue devuelto =====
 DO $$
+DECLARE v_id integer;
 BEGIN
-  CALL registrar_devolucion(1, 21);
-  RAISE NOTICE 'FALLA 6: debio fallar porque el prestamo 1 ya esta devuelto';
+  SELECT id_prestamo INTO v_id FROM devolucion ORDER BY id_devolucion LIMIT 1;
+  CALL registrar_devolucion(v_id, 21);
+  RAISE NOTICE 'FALLA 6: debio fallar porque el prestamo % ya esta devuelto', v_id;
 EXCEPTION
   WHEN raise_exception THEN RAISE NOTICE 'PASA 6: rechazado con mensaje: %', SQLERRM;
   WHEN OTHERS THEN RAISE NOTICE 'FALLA 6: error inesperado: %', SQLERRM;
