@@ -4,7 +4,6 @@
 -- Datos usados (datos-prueba.sql): bibliotecario 21, lector moroso 14
 -- (su prestamo con el ejemplar 9780000000005-1 siempre esta vencido),
 -- lectores sin prestamos abiertos 15 a 20.
--- SUPUESTO a confirmar con Miguel: CALL registrar_devolucion(id_prestamo, id_bibliotecario)
 
 SET search_path TO biblioteca;
 BEGIN;
