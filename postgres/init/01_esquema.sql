@@ -22,6 +22,7 @@ CREATE TABLE libro (
     editorial varchar,                -- CAMBIO 1: opcional, el CSV semilla no trae editorial
     categoria varchar,                -- CAMBIO 2: agregada, el CSV trae categoria y el diagrama no
     ano       integer     NOT NULL,
+    activo    boolean     NOT NULL DEFAULT true,
     CONSTRAINT ck_libro_isbn   CHECK (isbn ~ '^[0-9]{13}$'),
     CONSTRAINT ck_libro_titulo CHECK (titulo <> ''),
     CONSTRAINT ck_libro_autor  CHECK (autor <> ''),
@@ -55,6 +56,7 @@ CREATE TABLE usuario (
     telefono   varchar,
     correo     varchar UNIQUE,
     rol        varchar NOT NULL,
+    activo     boolean NOT NULL DEFAULT true,
     CONSTRAINT ck_usuario_rol
         CHECK (rol IN ('lector', 'bibliotecario', 'administrador', 'auditor')),
     CONSTRAINT ck_usuario_documento CHECK (documento IS NULL OR documento ~ '^[0-9]{6,15}$'),
@@ -69,6 +71,7 @@ CREATE TABLE cuenta (
     nombre_usuario varchar NOT NULL UNIQUE,
     contrasena     varchar NOT NULL,   -- guardar SIEMPRE con hash, nunca en texto plano
     id_usuario     integer NOT NULL UNIQUE REFERENCES usuario (id_usuario),
+    activa         boolean NOT NULL DEFAULT true,
     creada_por     integer REFERENCES cuenta (id_cuenta)   -- autorreferencia
 );
 
@@ -137,13 +140,15 @@ WHERE (e.estado = 'prestado'
                      AND NOT EXISTS (SELECT 1 FROM devolucion d
                                      WHERE d.id_prestamo = p.id_prestamo)));
 
+
 -- ---------------------------------------------------------------
--- REGLAS QUE EL ESQUEMA NO CUBRE (para M6 / triggers):
---  1. prestamo.id_lector debe ser un usuario con rol = 'lector'.
---  2. prestamo.id_bibliotecario y devolucion.id_bibliotecario deben tener rol = 'bibliotecario'.
---  3. fecha_devolucion no debe ser anterior a fecha_prestamo (esta en otra tabla).
---  4. Un ejemplar no puede tener dos prestamos activos a la vez.
---  5. ejemplar.estado debe pasar a 'prestado' al crear el prestamo y a 'disponible' al devolver.
---  6. Todo libro deberia tener al menos un ejemplar.
---  7. La contrasena debe guardarse con hash (pgcrypto), no en texto plano.
+-- REGLAS QUE EL ESQUEMA NO CUBRE POR SI SOLO, Y DONDE SE RESOLVIERON:
+--  1. id_lector con rol 'lector': trigger validar_prestamo (Hito 4).
+--  2. id_bibliotecario con rol 'bibliotecario': trigger validar_prestamo
+--     en prestamo; en devolucion queda parcial (no se valida el rol).
+--  3. fecha_devolucion no anterior a fecha_prestamo: registrar_devolucion (Hito 4).
+--  4. Un ejemplar no puede tener dos prestamos abiertos: trigger validar_prestamo.
+--  5. ejemplar.estado: 'prestado' lo pone el trigger; 'disponible' lo pone registrar_devolucion.
+--  6. Todo libro deberia tener al menos un ejemplar: NO cubierta.
+--  7. Contrasena con hash: la API usa bcrypt (Hito 5); la base solo guarda el hash.
 -- ---------------------------------------------------------------
