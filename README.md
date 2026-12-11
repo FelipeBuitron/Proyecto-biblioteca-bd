@@ -53,3 +53,46 @@ Datos usados: lector moroso `id_usuario = 14`, bibliotecario `id_usuario = 21` y
 Corrida de `pruebas-programacion.sql` con las seis pruebas en `PASA`:
 
 ![Evidencia de las pruebas del Hito 4](evidencia-hito4/evidencia-pruebas.png)
+
+## Hito 5: seguridad (roles y permisos)
+
+Cada perfil de la aplicación se respalda en un rol de PostgreSQL propio, con solo los privilegios que necesita. Ningún rol es superusuario, y la aplicación nunca se conecta con el usuario `curso`.
+
+La matriz completa de permisos, con la justificación de cada decisión, está en [`postgres/matriz-permisos.md`](postgres/matriz-permisos.md).
+
+### Roles y contraseñas de desarrollo
+
+| Rol | Perfil | Contraseña (solo desarrollo) |
+|---|---|---|
+| `bib_lector` | Lector | `lector2026` |
+| `bib_bibliotecario` | Bibliotecario | `bibliotecario2026` |
+| `bib_administrador` | Administrador | `administrador2026` |
+| `bib_auditor` | Auditor | `auditor2026` |
+| `bib_login` | Verifica el login | `login2026` |
+
+Estas contraseñas son de desarrollo. En un despliegue real se cambian y se leen de variables de entorno.
+
+### Archivos
+
+- `postgres/scripts/roles.sql`: crea los roles y da los permisos. Se puede correr varias veces.
+- `postgres/scripts/pruebas-permisos.sql`: por cada rol, operaciones que deben pasar y operaciones que deben ser negadas con `permission denied`. Cada línea imprime `PASA` o `FALLA` y termina en `ROLLBACK`.
+- `postgres/init/`: los scripts de esta carpeta se ejecutan en orden al crear la base. Los roles van al final, porque sus permisos se dan sobre todo lo anterior.
+
+### Cómo probarlo
+
+```
+docker compose exec postgres psql -U curso -d curso -f /scripts/roles.sql
+docker compose exec postgres psql -U curso -d curso -f /scripts/pruebas-permisos.sql
+```
+
+### Respaldo y restauración
+
+```
+docker compose exec postgres pg_dump -U curso -d curso -n biblioteca -Fc -f /tmp/biblioteca.dump
+docker compose exec postgres psql -U curso -d curso -c "CREATE DATABASE copia;"
+docker compose exec postgres pg_restore -U curso -d copia /tmp/biblioteca.dump
+```
+
+Para comprobar el respaldo se cuentan las filas de las tablas en las dos bases y deben coincidir. El archivo `.dump` no se sube al repositorio (está en `.gitignore`).
+
+El respaldo conserva los permisos de cada objeto, pero **no los roles**, porque pertenecen al servidor y no a la base. Para restaurar en otro servidor hay que crear los roles antes, con `roles.sql`, o respaldarlos con `pg_dumpall --roles-only`.
