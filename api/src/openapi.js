@@ -28,13 +28,12 @@ export const especificacion = swaggerJSDoc({
   definition: {
     openapi: '3.0.3',
     info: {
-      title: 'API de la biblioteca (ejemplo del curso)',
+      title: 'API del Sistema de Biblioteca Universitaria',
       version: '1.0.0',
       description:
-        'Ejemplo de S26 sobre el esquema `segura` de S24. Para probar: `POST /login` ' +
-        'con usuario `marta` (bibliotecario), `valentina` (lector), `jorge` ' +
-        '(administrador) o `lucia` (auditor), contraseña `biblioteca2026`; copiar el ' +
-        'token y usarlo como Bearer en las demás peticiones.',
+        'API REST sobre el esquema `biblioteca` en PostgreSQL con control de acceso por roles (`bib_*`). ' +
+        'Para probar: ejecutar `POST /login` con las credenciales de prueba, copiar el `token` ' +
+        'devuelto y enviarlo como cabecera `Authorization: Bearer <token>` en las demás peticiones.',
     },
     servers: [{ url: '/' }],
     security: [{ token: [] }],
@@ -46,6 +45,14 @@ export const especificacion = swaggerJSDoc({
         Isbn: {
           in: 'path', name: 'isbn', required: true,
           schema: { type: 'string', pattern: '^[0-9]{13}$' }, example: '9780000000007',
+        },
+        IdPrestamo: {
+          in: 'path', name: 'id', required: true,
+          schema: { type: 'integer' }, example: 1,
+        },
+        UsuarioCuenta: {
+          in: 'path', name: 'usuario', required: true,
+          schema: { type: 'string' }, example: 'carlos_bib',
         },
       },
       schemas: {
@@ -93,6 +100,17 @@ export const especificacion = swaggerJSDoc({
             fecha_prestamo: { type: 'string', format: 'date' },
             fecha_esperada: { type: 'string', format: 'date' },
             fecha_devolucion: { type: 'string', format: 'date', nullable: true },
+          },
+        },
+        CuentaBibliotecario: {
+          type: 'object',
+          required: ['documento', 'nombre', 'usuario', 'contrasena'],
+          properties: {
+            documento: { type: 'string', example: '1000000099' },
+            nombre: { type: 'string', example: 'Carlos Pérez' },
+            usuario: { type: 'string', example: 'carlos_bib' },
+            contrasena: { type: 'string', example: 'biblioteca2026' },
+            activa: { type: 'boolean', readOnly: true },
           },
         },
       },
