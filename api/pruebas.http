@@ -1,0 +1,183 @@
+# Colección de pruebas de la API del Proyecto Biblioteca
+#
+# Formato .http: abrir en VS Code con la extensión "REST Client" y hacer clic
+# en "Send Request" encima de cada petición.
+# Orden: ejecutar primero los 4 logins para capturar los tokens automáticamente.
+
+@api = http://localhost:3000
+
+### 1. Login del bibliotecario
+# @name bibliotecario
+POST {{api}}/login
+Content-Type: application/json
+
+{"usuario": "marta", "contrasena": "biblioteca2026"}
+
+### 2. Login de una lectora
+# @name lector
+POST {{api}}/login
+Content-Type: application/json
+
+{"usuario": "valentina", "contrasena": "biblioteca2026"}
+
+### 3. Login del administrador
+# @name administrador
+POST {{api}}/login
+Content-Type: application/json
+
+{"usuario": "jorge", "contrasena": "biblioteca2026"}
+
+### 4. Login de la auditora
+# @name auditor
+POST {{api}}/login
+Content-Type: application/json
+
+{"usuario": "lucia", "contrasena": "biblioteca2026"}
+
+### Login con contraseña equivocada → 401
+POST {{api}}/login
+Content-Type: application/json
+
+{"usuario": "marta", "contrasena": "otra"}
+
+### Logout
+POST {{api}}/logout
+Authorization: Bearer {{lector.response.body.token}}
+
+# ==============================================================================
+# LIBROS / CATÁLOGO (Miguel)
+# ==============================================================================
+
+### Catálogo sin sesión → 401
+GET {{api}}/libros
+
+### Catálogo como lectora, buscando "borges" → 200
+GET {{api}}/libros?q=borges
+Authorization: Bearer {{lector.response.body.token}}
+
+### Catálogo como auditora → 403
+GET {{api}}/libros
+Authorization: Bearer {{auditor.response.body.token}}
+
+### Un libro que no existe → 404
+GET {{api}}/libros/9780000000099
+Authorization: Bearer {{lector.response.body.token}}
+
+### La lectora intenta crear un libro → 403
+POST {{api}}/libros
+Authorization: Bearer {{lector.response.body.token}}
+Content-Type: application/json
+
+{"isbn": "9780000000010", "titulo": "La vorágine", "autor": "José Eustasio Rivera", "categoria": "Novela"}
+
+### El bibliotecario crea un libro → 201 (la segunda vez: 409)
+POST {{api}}/libros
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"isbn": "9780000000010", "titulo": "La vorágine", "autor": "José Eustasio Rivera", "categoria": "Novela"}
+
+### Modificar el libro → 200
+PUT {{api}}/libros/9780000000010
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"titulo": "La vorágine (edición crítica)", "autor": "José Eustasio Rivera", "categoria": "Novela"}
+
+### Dar de baja el libro (activo = false) → 204
+DELETE {{api}}/libros/9780000000010
+Authorization: Bearer {{bibliotecario.response.body.token}}
+
+# ==============================================================================
+# LECTORES E HISTORIAL (Miguel)
+# ==============================================================================
+
+### Listar lectores como bibliotecario → 200
+GET {{api}}/lectores
+Authorization: Bearer {{bibliotecario.response.body.token}}
+
+### Historial de préstamos del lector autenticado → 200
+GET {{api}}/lectores/mis-prestamos
+Authorization: Bearer {{lector.response.body.token}}
+
+# ==============================================================================
+# PRÉSTAMOS Y DEVOLUCIONES (Juan David)
+# ==============================================================================
+
+### Préstamo a lector en mora → 422
+POST {{api}}/prestamos
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"documento": "1000000005", "id_ejemplar": 10}
+
+### Préstamo de un ejemplar ya prestado → 422
+POST {{api}}/prestamos
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"documento": "1000000003", "id_ejemplar": 2}
+
+### Registrar préstamo válido → 201
+POST {{api}}/prestamos
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"documento": "1000000003", "id_ejemplar": 10}
+
+### Préstamos abiertos → 200
+GET {{api}}/prestamos?abiertos=true
+Authorization: Bearer {{bibliotecario.response.body.token}}
+
+### Registrar devolución (usa el id_usuario del bibliotecario en sesión) → 200
+POST {{api}}/prestamos/1/devolucion
+Authorization: Bearer {{bibliotecario.response.body.token}}
+
+# ==============================================================================
+# REPORTES (Miguel)
+# ==============================================================================
+
+### Reporte top libros como auditor → 200
+GET {{api}}/reportes/top-libros
+Authorization: Bearer {{auditor.response.body.token}}
+
+### Reporte lectores que más leen → 200
+GET {{api}}/reportes/lectores-que-mas-leen
+Authorization: Bearer {{auditor.response.body.token}}
+
+### Reporte morosos → 200
+GET {{api}}/reportes/morosos
+Authorization: Bearer {{bibliotecario.response.body.token}}
+
+### Reporte avisos de mora → 200
+GET {{api}}/reportes/avisos-mora
+Authorization: Bearer {{auditor.response.body.token}}
+
+### Lector intenta ver reportes → 403
+GET {{api}}/reportes/morosos
+Authorization: Bearer {{lector.response.body.token}}
+
+# ==============================================================================
+# CUENTAS DE BIBLIOTECARIO (Juan David - Solo Administrador)
+# ==============================================================================
+
+### Crear cuenta de bibliotecario → 201
+POST {{api}}/cuentas
+Authorization: Bearer {{administrador.response.body.token}}
+Content-Type: application/json
+
+{"documento": "1000000099", "nombre": "Carlos Pérez", "usuario": "carlos_bib", "contrasena": "biblioteca2026"}
+
+### Desactivar cuenta de bibliotecario → 200
+PATCH {{api}}/cuentas/carlos_bib/estado
+Authorization: Bearer {{administrador.response.body.token}}
+Content-Type: application/json
+
+{"activa": false}
+
+### Bibliotecario intenta crear una cuenta → 403
+POST {{api}}/cuentas
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"documento": "1000000098", "nombre": "Ana Gómez", "usuario": "ana_bib", "contrasena": "biblioteca2026"}

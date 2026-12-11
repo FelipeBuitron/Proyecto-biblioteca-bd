@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sistema de Biblioteca</title>
+  <style>
+    :root {
+      --primario: #1e3a8a;
+      --primario-hover: #1d4ed8;
+      --fondo: #f1f5f9;
+      --tarjeta: #ffffff;
+      --borde: #cbd5e1;
+      --texto: #0f172a;
+      --secundario: #475569;
+      --error: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--fondo); color: var(--texto); }
+    header {
+      background: var(--primario);
+      color: white;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header a { color: #bfdbfe; text-decoration: none; font-size: 0.9rem; }
+    .contenedor { max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+    .tarjeta {
+      background: var(--tarjeta);
+      border: 1px solid var(--borde);
+      border-radius: 8px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .login-box { max-width: 400px; margin: 3rem auto; }
+    .campo { margin-bottom: 1rem; }
+    label { display: block; margin-bottom: 0.35rem; font-weight: 600; font-size: 0.9rem; }
+    input {
+      width: 100%;
+      padding: 0.6rem;
+      border: 1px solid var(--borde);
+      border-radius: 6px;
+      font-size: 1rem;
+    }
+    button {
+      background: var(--primario);
+      color: white;
+      border: none;
+      padding: 0.65rem 1.2rem;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover { background: var(--primario-hover); }
+    button.secundario { background: #64748b; }
+    button.secundario:hover { background: #475569; }
+    .error-msg { color: var(--error); font-size: 0.9rem; margin-top: 0.75rem; }
+    .oculto { display: none !important; }
+
+    /* Barra de usuario y menú por perfil */
+    .barra-sesion {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--borde);
+    }
+    .badge-perfil {
+      background: #dbeafe;
+      color: var(--primario);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-left: 0.5rem;
+    }
+    nav.menu-perfil {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.5rem;
+    }
+    nav.menu-perfil button {
+      background: #e2e8f0;
+      color: var(--texto);
+    }
+    nav.menu-perfil button.activo,
+    nav.menu-perfil button:hover {
+      background: var(--primario);
+      color: white;
+    }
+    .panel-vista {
+      padding: 1rem;
+      border: 1px dashed var(--borde);
+      border-radius: 6px;
+      background: #f8fafc;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Biblioteca Universitaria</h1>
+    <a href="/docs" target="_blank">Documentación API (/docs)</a>
+  </header>
+
+  <main class="contenedor">
+    <!-- VISTA 1: LOGIN -->
+    <section id="vista-login" class="tarjeta login-box">
+      <h2 style="margin-top:0;">Iniciar sesión</h2>
+      <form id="form-login">
+        <div class="campo">
+          <label for="usuario">Usuario</label>
+          <input type="text" id="usuario" name="usuario" required autocomplete="username">
+        </div>
+        <div class="campo">
+          <label for="contrasena">Contraseña</label>
+          <input type="password" id="contrasena" name="contrasena" required autocomplete="current-password">
+        </div>
+        <button type="submit" style="width:100%;">Entrar</button>
+        <p id="login-error" class="error-msg oculto"></p>
+      </form>
+    </section>
+
+    <!-- VISTA 2: PANEL PRINCIPAL SEGÚN PERFIL -->
+    <section id="vista-panel" class="tarjeta oculto">
+      <div class="barra-sesion">
+        <div>
+          Conectado como <strong id="info-usuario"></strong>
+          <span id="info-perfil" class="badge-perfil"></span>
+        </div>
+        <button id="btn-logout" class="secundario">Cerrar sesión</button>
+      </div>
+
+      <nav id="menu-opciones" class="menu-perfil"></nav>
+
+      <div id="area-trabajo" class="panel-vista">
+        <p style="color:var(--secundario); margin:0;">Selecciona una opción del menú superior para comenzar.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Configuración de opciones visibles por cada perfil del sistema
+    const OPCIONES_POR_PERFIL = {
+      lector: [
+        { id: 'catalogo', titulo: 'Catálogo de libros', descripcion: 'Consulta de libros disponibles (Miguel).' },
+        { id: 'mis-prestamos', titulo: 'Mis préstamos', descripcion: 'Historial y préstamos activos del lector (Miguel).' }
+      ],
+      bibliotecario: [
+        { id: 'catalogo', titulo: 'Catálogo de libros', descripcion: 'Gestión y consulta del catálogo (Miguel).' },
+        { id: 'lectores', titulo: 'Lectores', descripcion: 'Registro y actualización de lectores (Miguel).' },
+        { id: 'prestamos', titulo: 'Préstamos y devoluciones', descripcion: 'Registrar préstamos y devoluciones (Juan David).' },
+        { id: 'reportes', titulo: 'Reportes', descripcion: 'Top libros, lectores activos y morosos (Miguel).' }
+      ],
+      administrador: [
+        { id: 'cuentas', titulo: 'Cuentas de bibliotecario', descripcion: 'Crear y activar/desactivar cuentas de bibliotecario (Juan David).' }
+      ],
+      auditor: [
+        { id: 'reportes', titulo: 'Reportes de auditoría', descripcion: 'Consulta de top libros, lectores, morosos y avisos (Miguel).' }
+      ]
+    };
+
+    const vistaLogin = document.getElementById('vista-login');
+    const vistaPanel = document.getElementById('vista-panel');
+    const formLogin = document.getElementById('form-login');
+    const loginError = document.getElementById('login-error');
+    const infoUsuario = document.getElementById('info-usuario');
+    const infoPerfil = document.getElementById('info-perfil');
+    const menuOpciones = document.getElementById('menu-opciones');
+    const areaTrabajo = document.getElementById('area-trabajo');
+
+    // Helper global para que Miguel y Juan David hagan peticiones autenticadas
+    window.apiFetch = async function(url, opciones = {}) {
+      const sesion = JSON.parse(localStorage.getItem('sesion_bib') || 'null');
+      const headers = { 'Content-Type': 'application/json', ...(opciones.headers || {}) };
+      if (sesion?.token) {
+        headers['Authorization'] = `Bearer ${sesion.token}`;
+      }
+      const res = await fetch(url, { ...opciones, headers });
+      if (res.status === 401) {
+        cerrarSesionLocal();
+      }
+      return res;
+    };
+
+    function mostrarPanel(sesion) {
+      vistaLogin.classList.add('oculto');
+      vistaPanel.classList.remove('oculto');
+      infoUsuario.textContent = sesion.usuario;
+      infoPerfil.textContent = sesion.perfil;
+
+      menuOpciones.innerHTML = '';
+      const opciones = OPCIONES_POR_PERFIL[sesion.perfil] || [];
+
+      opciones.forEach((op, idx) => {
+        const btn = document.createElement('button');
+        btn.textContent = op.titulo;
+        btn.onclick = () => {
+          document.querySelectorAll('#menu-opciones button').forEach(b => b.classList.remove('activo'));
+          btn.classList.add('activo');
+          cargarSeccion(op);
+        };
+        menuOpciones.appendChild(btn);
+        if (idx === 0) btn.click();
+      });
+    }
+
+    function cargarSeccion(opcion) {
+      areaTrabajo.innerHTML = `
+        <h3 style="margin-top:0;">${opcion.titulo}</h3>
+        <p style="color:var(--secundario);">${opcion.descripcion}</p>
+        <div id="vista-${opcion.id}"></div>
+      `;
+      // Permite conectar módulos futuros mediante eventos personalizados
+      window.dispatchEvent(new CustomEvent('vista-cargada', { detail: opcion }));
+    }
+
+    function cerrarSesionLocal() {
+      localStorage.removeItem('sesion_bib');
+      vistaPanel.classList.add('oculto');
+      vistaLogin.classList.remove('oculto');
+      formLogin.reset();
+    }
+
+    formLogin.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginError.classList.add('oculto');
+
+      const usuario = document.getElementById('usuario').value.trim();
+      const contrasena = document.getElementById('contrasena').value;
+
+      try {
+        const res = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ usuario, contrasena })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          loginError.textContent = data.error || 'Error al iniciar sesión';
+          loginError.classList.remove('oculto');
+          return;
+        }
+
+        const sesion = {
+          token: data.token,
+          perfil: data.perfil,
+          id_usuario: data.id_usuario,
+          usuario
+        };
+        localStorage.setItem('sesion_bib', JSON.stringify(sesion));
+        mostrarPanel(sesion);
+      } catch (err) {
+        loginError.textContent = 'No se pudo conectar con el servidor';
+        loginError.classList.remove('oculto');
+      }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await window.apiFetch('/logout', { method: 'POST' });
+      cerrarSesionLocal();
+    });
+
+    const sesionGuardada = JSON.parse(localStorage.getItem('sesion_bib') || 'null');
+    if (sesionGuardada?.token) {
+      mostrarPanel(sesionGuardada);
+    }
+  </script>
+</body>
+</html>
