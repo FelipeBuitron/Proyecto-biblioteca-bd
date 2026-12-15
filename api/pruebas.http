@@ -11,7 +11,7 @@
 POST {{api}}/login
 Content-Type: application/json
 
-{"usuario": "marta", "contrasena": "biblioteca2026"}
+{"usuario": "carolina", "contrasena": "biblioteca2026"}
 
 ### 2. Login de una lectora
 # @name lector
@@ -25,24 +25,20 @@ Content-Type: application/json
 POST {{api}}/login
 Content-Type: application/json
 
-{"usuario": "jorge", "contrasena": "biblioteca2026"}
+{"usuario": "elena", "contrasena": "biblioteca2026"}
 
 ### 4. Login de la auditora
 # @name auditor
 POST {{api}}/login
 Content-Type: application/json
 
-{"usuario": "lucia", "contrasena": "biblioteca2026"}
+{"usuario": "hector", "contrasena": "biblioteca2026"}
 
 ### Login con contraseña equivocada → 401
 POST {{api}}/login
 Content-Type: application/json
 
-{"usuario": "marta", "contrasena": "otra"}
-
-### Logout
-POST {{api}}/logout
-Authorization: Bearer {{lector.response.body.token}}
+{"usuario": "carolina", "contrasena": "otra"}
 
 # ==============================================================================
 # LIBROS / CATÁLOGO (Miguel)
@@ -133,34 +129,51 @@ Authorization: Bearer {{bibliotecario.response.body.token}}
 # PRÉSTAMOS Y DEVOLUCIONES (Juan David)
 # ==============================================================================
 
+### Copias que se pueden prestar hoy → 200
+GET {{api}}/ejemplares/disponibles
+Authorization: Bearer {{bibliotecario.response.body.token}}
+
 ### Préstamo a lector en mora → 422
 POST {{api}}/prestamos
 Authorization: Bearer {{bibliotecario.response.body.token}}
 Content-Type: application/json
 
-{"documento": "1000000005", "id_ejemplar": 10}
+{"documento": "1000000014", "id_ejemplar": "9780000000032-1"}
 
 ### Préstamo de un ejemplar ya prestado → 422
 POST {{api}}/prestamos
 Authorization: Bearer {{bibliotecario.response.body.token}}
 Content-Type: application/json
 
-{"documento": "1000000003", "id_ejemplar": 2}
+{"documento": "1000000015", "id_ejemplar": "9780000000014-5"}
 
 ### Registrar préstamo válido → 201
+# @name prestamo
 POST {{api}}/prestamos
 Authorization: Bearer {{bibliotecario.response.body.token}}
 Content-Type: application/json
 
-{"documento": "1000000003", "id_ejemplar": 10}
+{"documento": "1000000015", "id_ejemplar": "9780000000017-1"}
 
 ### Préstamos abiertos → 200
 GET {{api}}/prestamos?abiertos=true
 Authorization: Bearer {{bibliotecario.response.body.token}}
 
-### Registrar devolución (usa el id_usuario del bibliotecario en sesión) → 200
-POST {{api}}/prestamos/1/devolucion
+### Devolver el préstamo anterior (usa el id_usuario del bibliotecario en sesión) → 200
+# La segunda vez: 422, porque ya fue devuelto.
+POST {{api}}/prestamos/{{prestamo.response.body.id_prestamo}}/devolucion
 Authorization: Bearer {{bibliotecario.response.body.token}}
+
+### Devolver un préstamo que no existe → 422
+POST {{api}}/prestamos/99999/devolucion
+Authorization: Bearer {{bibliotecario.response.body.token}}
+
+### Un lector intenta registrar un préstamo → 403
+POST {{api}}/prestamos
+Authorization: Bearer {{lector.response.body.token}}
+Content-Type: application/json
+
+{"documento": "1000000003", "id_ejemplar": "9780000000017-1"}
 
 # ==============================================================================
 # REPORTES (Miguel)
@@ -190,15 +203,32 @@ Authorization: Bearer {{lector.response.body.token}}
 # CUENTAS DE BIBLIOTECARIO (Juan David - Solo Administrador)
 # ==============================================================================
 
-### Crear cuenta de bibliotecario → 201
+### Listar cuentas (sin el hash) → 200
+GET {{api}}/cuentas
+Authorization: Bearer {{administrador.response.body.token}}
+
+### Crear cuenta de bibliotecario → 201 (la segunda vez: 422, ya tiene cuenta)
 POST {{api}}/cuentas
 Authorization: Bearer {{administrador.response.body.token}}
 Content-Type: application/json
 
-{"documento": "1000000099", "nombre": "Carlos Pérez", "usuario": "carlos_bib", "contrasena": "biblioteca2026"}
+{"documento": "2000000099", "nombre": "Carlos Pérez", "usuario": "carlos_bib", "contrasena": "biblioteca2026"}
 
 ### Desactivar cuenta de bibliotecario → 200
 PATCH {{api}}/cuentas/carlos_bib/estado
+Authorization: Bearer {{administrador.response.body.token}}
+Content-Type: application/json
+
+{"activa": false}
+
+### Login con la cuenta desactivada → 403
+POST {{api}}/login
+Content-Type: application/json
+
+{"usuario": "carlos_bib", "contrasena": "biblioteca2026"}
+
+### Desactivar una cuenta que no es de bibliotecario → 404
+PATCH {{api}}/cuentas/hector/estado
 Authorization: Bearer {{administrador.response.body.token}}
 Content-Type: application/json
 
@@ -209,4 +239,16 @@ POST {{api}}/cuentas
 Authorization: Bearer {{bibliotecario.response.body.token}}
 Content-Type: application/json
 
-{"documento": "1000000098", "nombre": "Ana Gómez", "usuario": "ana_bib", "contrasena": "biblioteca2026"}
+{"documento": "2000000098", "nombre": "Ana Gómez", "usuario": "ana_bib", "contrasena": "biblioteca2026"}
+
+# ==============================================================================
+# CERRAR SESIÓN (al final: después de esto, el token de la lectora ya no sirve)
+# ==============================================================================
+
+### Logout → 204
+POST {{api}}/logout
+Authorization: Bearer {{lector.response.body.token}}
+
+### El token cerrado ya no sirve → 401
+GET {{api}}/lectores/mis-prestamos
+Authorization: Bearer {{lector.response.body.token}}
