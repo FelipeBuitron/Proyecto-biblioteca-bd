@@ -48,16 +48,16 @@ GRANT EXECUTE ON PROCEDURE registrar_devolucion(integer, integer) TO bib_bibliot
 -- =====================================================================
 -- PARTE 2: permisos sobre las vistas y funciones nuevas
 -- =====================================================================
--- Objetos de Miguel (04_vistas.sql)
+
 GRANT SELECT ON catalogo TO bib_lector, bib_bibliotecario;
 GRANT EXECUTE ON FUNCTION prestamos_de(varchar) TO bib_lector;
 GRANT SELECT, INSERT, UPDATE ON lectores TO bib_bibliotecario;
 GRANT EXECUTE ON FUNCTION en_mora(integer) TO bib_bibliotecario;
 GRANT SELECT ON top_libros, lectores_que_mas_leen, morosos, avisos_mora TO bib_auditor;
 
--- Objetos de Juan David: quitar los "--" cuando existan (las firmas pueden cambiar)
--- GRANT EXECUTE ON PROCEDURE registrar_prestamo(varchar, varchar, integer) TO bib_bibliotecario;
--- GRANT SELECT  ON cuentas_bibliotecario TO bib_administrador;
--- GRANT EXECUTE ON PROCEDURE crear_cuenta_bibliotecario(varchar, varchar, varchar, varchar, varchar, integer) TO bib_administrador;
--- GRANT EXECUTE ON PROCEDURE cambiar_estado_cuenta(integer, boolean) TO bib_administrador;
--- GRANT EXECUTE ON FUNCTION datos_login(varchar) TO bib_login;
+
+GRANT EXECUTE ON PROCEDURE registrar_prestamo(varchar, varchar, integer) TO bib_bibliotecario;
+GRANT SELECT  ON cuentas_bibliotecario TO bib_administrador;
+GRANT EXECUTE ON PROCEDURE crear_cuenta_bibliotecario(varchar, varchar, varchar, varchar, varchar, integer) TO bib_administrador;
+GRANT EXECUTE ON PROCEDURE cambiar_estado_cuenta(integer, boolean) TO bib_administrador;
+GRANT EXECUTE ON FUNCTION datos_login(varchar) TO bib_login;
