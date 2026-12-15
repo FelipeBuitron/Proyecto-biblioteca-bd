@@ -12,6 +12,7 @@ import { rutasLibros } from './rutas/libros.js';
 import { rutasPrestamos } from './rutas/prestamos.js';
 import { rutasLectores } from './rutas/lectores.js';
 import { rutasReportes } from './rutas/reportes.js';
+import { rutasCuentas } from './rutas/cuentas.js';
 import { especificacion } from './openapi.js';
 import { manejarError } from './errores.js';
 import { verificarConexiones } from './db.js';
@@ -30,6 +31,7 @@ app.use(rutasLibros);
 app.use(rutasPrestamos);
 app.use(rutasLectores);
 app.use(rutasReportes);
+app.use(rutasCuentas);
 
 // Cualquier otra ruta: 404 en JSON (no la página HTML de Express)
 app.use((req, res) => res.status(404).json({ error: `No existe ${req.method} ${req.path}` }));

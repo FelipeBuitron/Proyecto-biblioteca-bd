@@ -24,7 +24,7 @@ export const rutasAuth = Router();
  *             type: object
  *             required: [usuario, contrasena]
  *             properties:
- *               usuario: { type: string, example: marta }
+ *               usuario: { type: string, example: carolina }
  *               contrasena: { type: string, example: biblioteca2026 }
  *     responses:
  *       200:
@@ -39,6 +39,11 @@ export const rutasAuth = Router();
  *                 id_usuario: { type: integer }
  *       400: { $ref: '#/components/responses/Invalido' }
  *       401: { $ref: '#/components/responses/NoAutenticado' }
+ *       403:
+ *         description: La contraseña es correcta, pero la cuenta está desactivada
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Error' }
  */
 rutasAuth.post('/login', async (req, res) => {
   const { usuario, contrasena } = req.body ?? {};
@@ -48,13 +53,17 @@ rutasAuth.post('/login', async (req, res) => {
 
   // Consulta la función datos_login(nombre_usuario) definida en PostgreSQL
   const { rows } = await pools.autenticador.query(
-    'SELECT id_usuario, hash, perfil, documento FROM datos_login($1)',
+    'SELECT id_usuario, contrasena, perfil, activa, documento FROM datos_login($1)',
     [usuario]
   );
 
   const cuenta = rows[0];
-  if (!cuenta || !(await bcrypt.compare(contrasena, cuenta.hash))) {
+  if (!cuenta || !(await bcrypt.compare(contrasena, cuenta.contrasena))) {
     return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
+  }
+  // Se avisa solo a quien ya demostró saber la contraseña.
+  if (!cuenta.activa) {
+    return res.status(403).json({ error: 'La cuenta está desactivada' });
   }
 
   const token = randomUUID();
@@ -89,6 +98,14 @@ rutasAuth.post('/logout', (req, res) => {
 function tokenDe(req) {
   const [tipo, token] = (req.get('Authorization') ?? '').split(' ');
   return tipo === 'Bearer' ? token : undefined;
+}
+
+// Cierra todas las sesiones de un usuario (al desactivar su cuenta): si no,
+// seguiría trabajando con el token que ya tiene.
+export function cerrarSesionesDe(usuario) {
+  for (const [token, sesion] of sesiones) {
+    if (sesion.usuario === usuario) sesiones.delete(token);
+  }
 }
 
 // Middleware: deja pasar solo a los perfiles indicados, y deja en req.db el
