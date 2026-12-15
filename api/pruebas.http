@@ -68,24 +68,24 @@ POST {{api}}/libros
 Authorization: Bearer {{lector.response.body.token}}
 Content-Type: application/json
 
-{"isbn": "9780000000010", "titulo": "La vorágine", "autor": "José Eustasio Rivera", "categoria": "Novela"}
+{"isbn": "9780000000990", "titulo": "La vorágine", "autor": "José Eustasio Rivera", "categoria": "Novela", "ano": 1924}
 
 ### El bibliotecario crea un libro → 201 (la segunda vez: 409)
 POST {{api}}/libros
 Authorization: Bearer {{bibliotecario.response.body.token}}
 Content-Type: application/json
 
-{"isbn": "9780000000010", "titulo": "La vorágine", "autor": "José Eustasio Rivera", "categoria": "Novela"}
+{"isbn": "9780000000990", "titulo": "La vorágine", "autor": "José Eustasio Rivera", "categoria": "Novela", "ano": 1924}
 
 ### Modificar el libro → 200
-PUT {{api}}/libros/9780000000010
+PUT {{api}}/libros/9780000000990
 Authorization: Bearer {{bibliotecario.response.body.token}}
 Content-Type: application/json
 
 {"titulo": "La vorágine (edición crítica)", "autor": "José Eustasio Rivera", "categoria": "Novela"}
 
 ### Dar de baja el libro (activo = false) → 204
-DELETE {{api}}/libros/9780000000010
+DELETE {{api}}/libros/9780000000990
 Authorization: Bearer {{bibliotecario.response.body.token}}
 
 # ==============================================================================
@@ -99,6 +99,35 @@ Authorization: Bearer {{bibliotecario.response.body.token}}
 ### Historial de préstamos del lector autenticado → 200
 GET {{api}}/lectores/mis-prestamos
 Authorization: Bearer {{lector.response.body.token}}
+
+### Registrar un ejemplar → 201
+POST {{api}}/libros/9780000000990/ejemplares
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"id_ejemplar": "9780000000990-1"}
+
+### Registrar un lector → 201
+POST {{api}}/lectores
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"documento": "1000000990", "nombre": "Lector de Prueba", "correo": "prueba990@correo.edu.co"}
+
+### Consultar un lector (incluye en_mora) → 200
+GET {{api}}/lectores/1000000990
+Authorization: Bearer {{bibliotecario.response.body.token}}
+
+### Actualizar un lector → 200
+PUT {{api}}/lectores/1000000990
+Authorization: Bearer {{bibliotecario.response.body.token}}
+Content-Type: application/json
+
+{"telefono": "3000000990"}
+
+### Dar de baja un lector → 204
+DELETE {{api}}/lectores/1000000990
+Authorization: Bearer {{bibliotecario.response.body.token}}
 
 # ==============================================================================
 # PRÉSTAMOS Y DEVOLUCIONES (Juan David)
@@ -147,7 +176,7 @@ Authorization: Bearer {{auditor.response.body.token}}
 
 ### Reporte morosos → 200
 GET {{api}}/reportes/morosos
-Authorization: Bearer {{bibliotecario.response.body.token}}
+Authorization: Bearer {{auditor.response.body.token}}
 
 ### Reporte avisos de mora → 200
 GET {{api}}/reportes/avisos-mora

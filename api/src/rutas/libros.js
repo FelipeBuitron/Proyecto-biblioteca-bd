@@ -91,12 +91,12 @@ rutasLibros.get('/libros/:isbn', requiere('lector', 'bibliotecario'), async (req
  *       409: { $ref: '#/components/responses/Conflicto' }
  */
 rutasLibros.post('/libros', requiere('bibliotecario'), async (req, res) => {
-  const { isbn, titulo, autor, categoria } = req.body ?? {};
+  const { isbn, titulo, autor, categoria, editorial, ano } = req.body ?? {};
   const { rows } = await req.db.query(
-    `INSERT INTO libro (isbn, titulo, autor, categoria)
-     VALUES ($1, $2, $3, $4)
-     RETURNING isbn, titulo, autor, categoria, activo`,
-    [isbn, titulo, autor, categoria]);
+    `INSERT INTO libro (isbn, titulo, autor, categoria, editorial, ano)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING isbn, titulo, autor, categoria, editorial, ano, activo`,
+    [isbn, titulo, autor, categoria, editorial, ano]);
   res.status(201).location(`/libros/${rows[0].isbn}`).json(rows[0]);
 });
 
@@ -159,4 +159,33 @@ rutasLibros.delete('/libros/:isbn', requiere('bibliotecario'), async (req, res) 
     return res.status(404).json({ error: 'No existe un libro activo con ese ISBN' });
   }
   res.status(204).end();
+});
+
+/**
+ * @openapi
+ * /libros/{isbn}/ejemplares:
+ *   post:
+ *     tags: [Libros]
+ *     summary: Registrar un ejemplar (copia física) de un libro
+ *     parameters:
+ *       - $ref: '#/components/parameters/Isbn'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [id_ejemplar]
+ *             properties:
+ *               id_ejemplar: { type: string, example: '9780000000010-1' }
+ *     responses:
+ *       201: { description: Ejemplar creado }
+ *       409: { $ref: '#/components/responses/Conflicto' }
+ */
+rutasLibros.post('/libros/:isbn/ejemplares', requiere('bibliotecario'), async (req, res) => {
+  const { id_ejemplar } = req.body ?? {};
+  const { rows } = await req.db.query(
+    'INSERT INTO ejemplar (id_ejemplar, isbn) VALUES ($1, $2) RETURNING id_ejemplar, isbn, estado',
+    [id_ejemplar, req.params.isbn]);
+  res.status(201).json(rows[0]);
 });

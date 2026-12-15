@@ -23,10 +23,10 @@ function pool(perfil, usuario, clave) {
 }
 
 export const pools = {
-  autenticador:  pool('AUTENTICADOR',  'bib_autenticador',  'login2026'),
+  autenticador:  pool('AUTENTICADOR',  'bib_login',        'login2026'),
   lector:        pool('LECTOR',        'bib_lector',        'lector2026'),
   bibliotecario: pool('BIBLIOTECARIO', 'bib_bibliotecario', 'bibliotecario2026'),
-  administrador: pool('ADMINISTRADOR', 'bib_administrador', 'admin2026'),
+  administrador: pool('ADMINISTRADOR', 'bib_administrador', 'administrador2026'),
   auditor:       pool('AUDITOR',       'bib_auditor',       'auditor2026'),
 };
 
