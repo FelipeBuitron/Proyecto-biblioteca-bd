@@ -146,6 +146,7 @@
   </main>
 
   <script src="lector-auditor.js"></script>
+  <script src="bibliotecario-administrador.js"></script>
   <script>
     // Configuración de opciones visibles por cada perfil del sistema
     const OPCIONES_POR_PERFIL = {
@@ -154,12 +155,12 @@
         { id: 'mis-prestamos', titulo: 'Mis préstamos', descripcion: 'Historial y préstamos activos del lector (Miguel).' }
       ],
       bibliotecario: [
-        { id: 'catalogo', titulo: 'Catálogo de libros', descripcion: 'Gestión y consulta del catálogo (Miguel).' },
-        { id: 'lectores', titulo: 'Lectores', descripcion: 'Registro y actualización de lectores (Miguel).' },
-        { id: 'prestamos', titulo: 'Préstamos y devoluciones', descripcion: 'Registrar préstamos y devoluciones (Juan David).' }
+        { id: 'libros', titulo: 'Libros', descripcion: 'Registro, edición, copias y baja de libros.' },
+        { id: 'lectores', titulo: 'Lectores', descripcion: 'Registro, edición y baja de lectores.' },
+        { id: 'prestamos', titulo: 'Préstamos y devoluciones', descripcion: 'Registrar préstamos a 14 días y sus devoluciones.' }
       ],
       administrador: [
-        { id: 'cuentas', titulo: 'Cuentas de bibliotecario', descripcion: 'Crear y activar/desactivar cuentas de bibliotecario (Juan David).' }
+        { id: 'cuentas', titulo: 'Cuentas de bibliotecario', descripcion: 'Crear, activar y desactivar cuentas de bibliotecario.' }
       ],
       auditor: [
         { id: 'reportes', titulo: 'Reportes de auditoría', descripcion: 'Consulta de top libros, lectores, morosos y avisos (Miguel).' }
